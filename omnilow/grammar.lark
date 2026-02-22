@@ -1,0 +1,57 @@
+?start: expr
+
+?expr: filter_expr
+     | map_expr
+     | reduce_expr
+     | sort_expr
+     | compare_expr
+     | atom
+
+atom: IDENT
+    | NUMBER
+    | PERCENT
+    | STRING
+    | func_call
+    | "(" arith_expr ")"
+
+filter_expr: "FILTER" "(" expr "," condition ")"
+map_expr: "MAP" "(" expr "," arith_expr ")"
+reduce_expr: "REDUCE" "(" expr "," reducer ")"
+sort_expr: "SORT" "(" expr "," arith_expr "," order ")"
+compare_expr: "COMPARE" "(" expr "," expr "," comp_op ")"
+
+reducer: REDUCE_FUNC "(" [arith_expr ("," arith_expr)*] ")"
+order: "ASC" | "DESC"
+
+?condition: or_expr
+?or_expr: and_expr ("OR" and_expr)*
+?and_expr: not_expr ("AND" not_expr)*
+?not_expr: "NOT" not_expr | predicate
+
+predicate: arith_expr comp_op arith_expr
+         | arith_expr "IN" list
+
+?arith_expr: term (("+"|"-") term)*
+?term: factor (("*"|"/") factor)*
+?factor: NUMBER
+       | PERCENT
+       | STRING
+       | IDENT
+       | func_call
+       | "(" arith_expr ")"
+
+func_call: IDENT "(" [arith_expr ("," arith_expr)*] ")"
+
+list: "[" [arith_expr ("," arith_expr)*] "]"
+
+comp_op: "==" | "!=" | "<=" | ">=" | "<" | ">" | "="
+
+REDUCE_FUNC: "SUM" | "AVG" | "MIN" | "MAX" | "COUNT" | "TOPK" | "BOTTOMK"
+
+%import common.CNAME -> IDENT
+%import common.SIGNED_NUMBER -> NUMBER
+%import common.WS
+%ignore WS
+
+STRING: /"[^"]*"/
+PERCENT: /[0-9]+(\.[0-9]+)?%/
